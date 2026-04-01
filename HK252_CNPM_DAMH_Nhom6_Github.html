@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>HealTech Pro - Hệ Thống Quản Lý Y Tế Số Toàn Diện</title>
+    <style>
+        :root { --primary: #2563eb; --success: #16a34a; --danger: #dc2626; --warning: #f59e0b; --dark: #0f172a; --bg: #f8fafc; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); margin: 0; display: flex; height: 100vh; overflow: hidden; }
+        
+        /* Sidebar */
+        .sidebar { width: 280px; background: var(--dark); color: white; padding: 25px; flex-shrink: 0; box-shadow: 4px 0 15px rgba(0,0,0,0.2); }
+        .sidebar h2 { color: var(--success); text-align: center; margin-bottom: 30px; border-bottom: 1px solid #334155; padding-bottom: 15px; }
+        .nav-item { padding: 15px; margin: 8px 0; border-radius: 12px; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 12px; color: #94a3b8; }
+        .nav-item:hover, .nav-item.active { background: var(--primary); color: white; }
+
+        /* Main Content */
+        .main { flex: 1; padding: 30px; overflow-y: auto; }
+        .card { background: white; border-radius: 16px; padding: 25px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); margin-bottom: 25px; border: 1px solid #e2e8f0; }
+        h3 { margin-top: 0; color: var(--dark); border-left: 5px solid var(--primary); padding-left: 15px; margin-bottom: 20px; }
+
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th, td { padding: 15px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+        th { background: #f8fafc; font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: bold; }
+        
+        /* Badges */
+        .status { padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; }
+        .status-on { background: #dcfce7; color: #166534; }
+        .status-off { background: #f1f5f9; color: #64748b; }
+
+        /* Form */
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 15px; }
+        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; box-sizing: border-box; }
+        .btn { padding: 12px 20px; border: none; border-radius: 10px; cursor: pointer; font-weight: 600; transition: 0.3s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-call { background: var(--warning); color: #000; font-size: 12px; }
+
+        /* Telemedicine Fullscreen */
+        #teleUI { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 5000; grid-template-columns: 1fr 500px; }
+        .video-side { position: relative; background: radial-gradient(circle, #2c3e50, #000); display: flex; align-items: center; justify-content: center; }
+        .emr-side { background: white; padding: 30px; overflow-y: auto; border-left: 6px solid var(--primary); }
+        .emr-group { border: 1px solid #e2e8f0; padding: 15px; border-radius: 12px; margin-bottom: 15px; background: #fafafa; }
+        .emr-group h4 { margin: 0 0 10px 0; color: var(--primary); font-size: 13px; text-transform: uppercase; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+        
+        #drugWarn { display: none; background: #fee2e2; color: #dc2626; padding: 10px; border-radius: 8px; font-weight: bold; font-size: 12px; margin-top: 10px; border: 1px solid var(--danger); }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>HEALTECH</h2>
+    <div class="nav-item active" onclick="showTab('tab-doctors', this)">👨‍⚕️ Quản lý Bác sĩ</div>
+    <div class="nav-item" onclick="showTab('tab-queue', this)">📅 Hàng đợi khám</div>
+    <div class="nav-item" onclick="showTab('tab-history', this)">📂 Hồ sơ bệnh án (EMR)</div>
+</div>
+
+<div class="main">
+    
+    <div id="tab-doctors" class="tab-content">
+        <div class="card">
+            <h3>Đăng ký Bác sĩ & CCHN</h3>
+            <div class="form-row">
+                <input type="text" id="dName" placeholder="Họ tên Bác sĩ...">
+                <input type="text" id="dCCHN" placeholder="Mã CCHN (VD: 00123/BYT)">
+                <input type="text" id="dPhone" placeholder="Số điện thoại...">
+                <select id="dStatus">
+                    <option value="on">Trực tuyến (Online)</option>
+                    <option value="off">Ngoại tuyến (Offline)</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="addDoctor()">+ Thêm Bác Sĩ</button>
+        </div>
+        <div class="card">
+            <table>
+                <thead><tr><th>Mã CCHN</th><th>Bác sĩ</th><th>SĐT</th><th>Trạng thái</th></tr></thead>
+                <tbody id="docListBody">
+                    <tr>
+                        <td>009988/HCM-CCHN</td>
+                        <td><b>BS. Nguyễn Quang Vinh</b></td>
+                        <td>0901234567</td>
+                        <td><span class="status status-on">● Online</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tab-queue" class="tab-content" style="display:none;">
+        <div class="card">
+            <h3>Bệnh nhân chờ tư vấn trực tuyến</h3>
+            <table>
+                <thead><tr><th>Mã BN</th><th>Bệnh nhân</th><th>SĐT BN</th><th>Bác sĩ phụ trách</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td>BN-88</td>
+                        <td><b>Lê Văn Tám</b></td>
+                        <td>0355112233</td>
+                        <td>BS. Nguyễn Quang Vinh</td>
+                        <td><button class="btn btn-call" onclick="openClinic('Lê Văn Tám', 'BN-88', '0355112233', 'BS. Nguyễn Quang Vinh', '009988/HCM-CCHN')">🎥 Bắt đầu khám</button></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tab-history" class="tab-content" style="display:none;">
+        <div class="card">
+            <h3>Lịch sử chẩn đoán & Hồ sơ EMR điện tử</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Ngày khám</th>
+                        <th>Bệnh nhân (SĐT)</th>
+                        <th>Bác sĩ (CCHN)</th>
+                        <th>Chẩn đoán (ICD-10)</th>
+                        <th>Đơn thuốc</th>
+                    </tr>
+                </thead>
+                <tbody id="historyBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<div id="teleUI">
+    <div class="video-side">
+        <h2 style="color:white; position:absolute; top:30px; left:40px;">Đang kết nối Video...</h2>
+        <div style="color: #444; font-size: 20px; font-weight: bold;">[ CAMERA BỆNH NHÂN ]</div>
+        <div style="position:absolute; bottom:40px;">
+            <button class="btn" style="background:var(--danger); color:white;" onclick="closeClinic()">Hủy ca khám</button>
+        </div>
+    </div>
+
+    <div class="emr-side">
+        <h2 style="margin:0; color:var(--dark);">PHIẾU CHẨN ĐOÁN ĐIỆN TỬ</h2>
+        <div style="background:#f1f5f9; padding:15px; border-radius:12px; margin: 15px 0; font-size:13px; border: 1px solid #ddd;">
+            <p style="margin:4px 0;">👤 <b>Bệnh nhân:</b> <span id="curPatName" style="color:var(--danger); font-weight:bold;">...</span> | <b>SĐT:</b> <span id="curPatPhone">...</span></p>
+            <p style="margin:4px 0;">👨‍⚕️ <b>Bác sĩ:</b> <span id="curDocName">...</span> | <b>CCHN:</b> <span id="curDocCCHN" style="color:var(--primary); font-weight:bold;">...</span></p>
+        </div>
+
+        <div class="emr-group">
+            <h4>1. Triệu chứng lâm sàng</h4>
+            <textarea id="emrSymptoms" rows="2" placeholder="VD: Đau buốt nướu, sốt nhẹ, đau đầu..."></textarea>
+        </div>
+
+        <div class="emr-group">
+            <h4>2. Kết luận chẩn đoán (ICD-10)</h4>
+            <input list="icdList" id="emrIcd" placeholder="Chọn mã bệnh chuẩn...">
+            <datalist id="icdList">
+                <option value="K01.1 - Răng khôn mọc lệch">
+                <option value="J02 - Viêm họng cấp">
+                <option value="E11 - Tiểu đường Type 2">
+            </datalist>
+        </div>
+
+        <div class="emr-group">
+            <h4>3. Kê đơn thuốc & Lời dặn</h4>
+            <div style="display:grid; grid-template-columns: 2fr 1fr; gap:10px;">
+                <select id="emrDrug" onchange="checkDrug()">
+                    <option value="">-- Chọn thuốc --</option>
+                    <option value="Aspirin 81mg">Aspirin (⚠️ Tương tác!)</option>
+                    <option value="Amoxicillin 500mg">Amoxicillin (Kháng sinh)</option>
+                    <option value="Paracetamol 500mg">Paracetamol (Giảm đau)</option>
+                </select>
+                <input type="number" id="emrQty" placeholder="SL">
+            </div>
+            <div id="drugWarn">⚠️ CẢNH BÁO: Aspirin có tương tác nguy hiểm với bệnh nhân này!</div>
+            <textarea id="emrDose" rows="3" style="margin-top:10px;" placeholder="Hướng dẫn: Sáng 1 - Chiều 1, uống sau ăn..."></textarea>
+        </div>
+
+        <button class="btn btn-primary" style="width:100%; background:var(--success); font-size:16px;" onclick="saveEMR()">HOÀN THÀNH & LƯU HỒ SƠ</button>
+    </div>
+</div>
+
+<script>
+    function showTab(id, el) {
+        document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+        document.getElementById(id).style.display = 'block';
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        el.classList.add('active');
+    }
+
+    function addDoctor() {
+        const name = document.getElementById('dName').value;
+        const cchn = document.getElementById('dCCHN').value;
+        const phone = document.getElementById('dPhone').value;
+        const status = document.getElementById('dStatus').value;
+
+        if(!name || !cchn || !phone) return alert("Vui lòng nhập đầy đủ thông tin bác sĩ!");
+
+        const sClass = status === 'on' ? 'status-on' : 'status-off';
+        const sText = status === 'on' ? '● Online' : '● Offline';
+
+        const row = `<tr><td>${cchn}</td><td><b>${name}</b></td><td>${phone}</td><td><span class="status ${sClass}">${sText}</span></td></tr>`;
+        document.getElementById('docListBody').innerHTML += row;
+        alert("Đã thêm bác sĩ thành công!");
+    }
+
+    function openClinic(pName, pID, pPhone, dName, dCCHN) {
+        document.getElementById('curPatName').innerText = pName;
+        document.getElementById('curPatPhone').innerText = pPhone;
+        document.getElementById('curDocName').innerText = dName;
+        document.getElementById('curDocCCHN').innerText = dCCHN;
+        document.getElementById('teleUI').style.display = 'grid';
+    }
+
+    function closeClinic() {
+        document.getElementById('teleUI').style.display = 'none';
+    }
+
+    function checkDrug() {
+        const drug = document.getElementById('emrDrug').value;
+        document.getElementById('drugWarn').style.display = (drug.includes('Aspirin')) ? 'block' : 'none';
+    }
+
+    function saveEMR() {
+        const pName = document.getElementById('curPatName').innerText;
+        const pPhone = document.getElementById('curPatPhone').innerText;
+        const dName = document.getElementById('curDocName').innerText;
+        const dCCHN = document.getElementById('curDocCCHN').innerText;
+        const icd = document.getElementById('emrIcd').value;
+        const drug = document.getElementById('emrDrug').value;
+        const qty = document.getElementById('emrQty').value;
+        const date = new Date().toLocaleDateString('vi-VN');
+
+        if(!icd || !drug) return alert("Bác sĩ phải nhập chẩn đoán và thuốc!");
+
+        // Lưu vào kho hồ sơ
+        const historyRow = `
+            <tr>
+                <td>${date}</td>
+                <td><b>${pName}</b><br><small>${pPhone}</small></td>
+                <td>${dName}<br><small style="color:blue;">${dCCHN}</small></td>
+                <td style="color:var(--danger); font-weight:600;">${icd}</td>
+                <td>${drug} (SL: ${qty})</td>
+            </tr>
+        `;
+        document.getElementById('historyBody').innerHTML = historyRow + document.getElementById('historyBody').innerHTML;
+
+        alert("Chẩn đoán thành công! Hồ sơ đã được lưu trữ vĩnh viễn vào hệ thống EMR.");
+        closeClinic();
+        
+        // Reset form
+        document.getElementById('emrIcd').value = "";
+        document.getElementById('emrDrug').value = "";
+    }
+</script>
+</body>
+</html>
