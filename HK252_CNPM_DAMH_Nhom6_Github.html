@@ -2,250 +2,597 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <title>HealTech Pro - Hệ Thống Quản Lý Y Tế Số Toàn Diện</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Quản trị Clinic - Full EMR & Telemedicine</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-        :root { --primary: #2563eb; --success: #16a34a; --danger: #dc2626; --warning: #f59e0b; --dark: #0f172a; --bg: #f8fafc; }
-        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); margin: 0; display: flex; height: 100vh; overflow: hidden; }
+        :root {
+            --primary: #2c3e50; --blue: #0984e3; --success: #27ae60;
+            --danger: #e74c3c; --warning: #f1c40f; --light: #f8f9fa; --dark: #34495e;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; background: #eef2f7; margin: 0; padding: 20px; color: var(--dark); }
+        .container { max-width: 1240px; margin: 0 auto; }
+
+        /* Header */
+        .header {
+            background: white; padding: 20px; border-radius: 15px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 25px;
+        }
+        .search-box input { width: 300px; padding: 12px; border: 1px solid #ddd; border-radius: 10px; outline: none; transition: 0.3s; }
+        .search-box input:focus { border-color: var(--blue); box-shadow: 0 0 8px rgba(9,132,227,0.1); }
+
+        /* Dashboard Stats */
+        .stats-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: white; padding: 15px; border-radius: 12px; display: flex; align-items: center; gap: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .stat-icon { width: 45px; height: 45px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+
+        /* Grid & Card Bác sĩ */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 20px; }
+        .card {
+            background: white; border-radius: 15px; padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05); position: relative;
+            border-top: 5px solid var(--blue); transition: 0.3s;
+        }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .doc-header { display: flex; gap: 15px; margin-bottom: 15px; }
+        .avatar { width: 65px; height: 65px; border-radius: 12px; background: var(--light); display: flex; align-items: center; justify-content: center; font-size: 25px; color: var(--blue); border: 1px solid #eee; }
         
-        /* Sidebar */
-        .sidebar { width: 280px; background: var(--dark); color: white; padding: 25px; flex-shrink: 0; box-shadow: 4px 0 15px rgba(0,0,0,0.2); }
-        .sidebar h2 { color: var(--success); text-align: center; margin-bottom: 30px; border-bottom: 1px solid #334155; padding-bottom: 15px; }
-        .nav-item { padding: 15px; margin: 8px 0; border-radius: 12px; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 12px; color: #94a3b8; }
-        .nav-item:hover, .nav-item.active { background: var(--primary); color: white; }
+        .status-on { color: var(--success); font-size: 0.8rem; font-weight: bold; }
+        .status-off { color: #999; font-size: 0.8rem; font-weight: bold; }
 
-        /* Main Content */
-        .main { flex: 1; padding: 30px; overflow-y: auto; }
-        .card { background: white; border-radius: 16px; padding: 25px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); margin-bottom: 25px; border: 1px solid #e2e8f0; }
-        h3 { margin-top: 0; color: var(--dark); border-left: 5px solid var(--primary); padding-left: 15px; margin-bottom: 20px; }
+        .action-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; border-top: 1px dashed #eee; padding-top: 15px; }
+        .btn-feat { padding: 10px; border: 1px solid #eee; border-radius: 8px; background: white; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-feat:hover { background: var(--light); border-color: var(--blue); color: var(--blue); }
 
-        /* Table Styling */
-        table { width: 100%; border-collapse: collapse; background: white; }
-        th, td { padding: 15px; border-bottom: 1px solid #f1f5f9; text-align: left; }
-        th { background: #f8fafc; font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: bold; }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-add { background: var(--success); color: white; }
+        .btn-save { background: var(--blue); color: white; width: 100%; justify-content: center; }
+
+        /* Modals */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
+        .modal-box { background: white; padding: 25px; border-radius: 15px; width: 750px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem; color: var(--primary); }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-family: inherit; }
+
+        /* Telemedicine & EMR */
+        .tele-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #121417; z-index: 2000; flex-direction: column; }
+        .tele-header { padding: 15px 25px; background: #1c1f26; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
+        .tele-main { display: flex; flex: 1; overflow: hidden; padding: 15px; gap: 15px; }
         
-        /* Badges */
-        .status { padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; }
-        .status-on { background: #dcfce7; color: #166534; }
-        .status-off { background: #f1f5f9; color: #64748b; }
+        .video-side { flex: 1.4; background: #000; border-radius: 15px; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+        .main-video { flex: 1; display: flex; align-items: center; justify-content: center; color: white; background: radial-gradient(circle, #2c3e50 0%, #000 100%); transition: 0.3s; }
+        .video-controls { height: 70px; background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; gap: 20px; }
+        .control-btn { width: 45px; height: 45px; border-radius: 50%; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: 0.3s; }
 
-        /* Form */
-        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 15px; }
-        input, select, textarea { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; box-sizing: border-box; }
-        .btn { padding: 12px 20px; border: none; border-radius: 10px; cursor: pointer; font-weight: 600; transition: 0.3s; }
-        .btn-primary { background: var(--primary); color: white; }
-        .btn-call { background: var(--warning); color: #000; font-size: 12px; }
+        .emr-side { flex: 1; background: white; border-radius: 15px; display: flex; flex-direction: column; box-shadow: -5px 0 15px rgba(0,0,0,0.3); }
+        .emr-tabs { display: flex; border-bottom: 1px solid #eee; }
+        .tab-btn { flex: 1; padding: 15px; border: none; background: none; cursor: pointer; font-weight: bold; color: #666; }
+        .tab-btn.active { color: var(--blue); border-bottom: 3px solid var(--blue); background: #f0f7ff; }
+        .emr-content { flex: 1; padding: 20px; overflow-y: auto; }
 
-        /* Telemedicine Fullscreen */
-        #teleUI { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 5000; grid-template-columns: 1fr 500px; }
-        .video-side { position: relative; background: radial-gradient(circle, #2c3e50, #000); display: flex; align-items: center; justify-content: center; }
-        .emr-side { background: white; padding: 30px; overflow-y: auto; border-left: 6px solid var(--primary); }
-        .emr-group { border: 1px solid #e2e8f0; padding: 15px; border-radius: 12px; margin-bottom: 15px; background: #fafafa; }
-        .emr-group h4 { margin: 0 0 10px 0; color: var(--primary); font-size: 13px; text-transform: uppercase; border-bottom: 1px solid #eee; padding-bottom: 5px; }
-        
-        #drugWarn { display: none; background: #fee2e2; color: #dc2626; padding: 10px; border-radius: 8px; font-weight: bold; font-size: 12px; margin-top: 10px; border: 1px solid var(--danger); }
+        /* Table */
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 10px; }
+        table th, table td { border: 1px solid #eee; padding: 12px; text-align: left; }
+        table th { background: #f8f9fa; color: var(--primary); }
+        .btn-icon { border: none; background: none; cursor: pointer; padding: 5px; font-size: 1rem; transition: 0.2s; }
+        .btn-icon:hover { transform: scale(1.2); }
+        .hist-card { background: #f9f9f9; border-left: 4px solid var(--blue); padding: 12px; margin-bottom: 10px; border-radius: 4px; font-size: 0.85rem; }
+
+        .out-of-stock { background: #fff5f5; color: var(--danger); font-weight: bold; }
+        .patient-done { opacity: 0.6; background: #f0f0f0; }
+        .badge-done { background: #95a5a6; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; margin-left: 5px; }
+
+        .billing-summary { background: #fffbe6; border: 1px solid #ffe58f; padding: 10px; border-radius: 8px; margin-top: 10px; }
+        .invoice-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #eee; }
+        .badge-bhyt { background: var(--blue); color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
     </style>
 </head>
 <body>
 
-<div class="sidebar">
-    <h2>HEALTECH</h2>
-    <div class="nav-item active" onclick="showTab('tab-doctors', this)">👨‍⚕️ Quản lý Bác sĩ</div>
-    <div class="nav-item" onclick="showTab('tab-queue', this)">📅 Hàng đợi khám</div>
-    <div class="nav-item" onclick="showTab('tab-history', this)">📂 Hồ sơ bệnh án (EMR)</div>
+<div class="container">
+    <div class="stats-bar">
+        <div class="stat-card">
+            <div class="stat-icon" style="background:#e3f2fd; color:var(--blue)"><i class="fas fa-calendar-day"></i></div>
+            <div>
+                <input type="date" id="filterDate" onchange="updateQueueStats()" style="border:none; outline:none; font-weight:bold; color:var(--primary)">
+                <div id="queueCount" style="font-size: 0.8rem; color:#666">Đang tải...</div>
+            </div>
+        </div>
+        <div class="stat-card" style="cursor:pointer" onclick="openPharmacy()">
+            <div class="stat-icon" style="background:#e8f5e9; color:var(--success)"><i class="fas fa-pills"></i></div>
+            <div>
+                <div style="font-weight:bold">Kho Dược</div>
+                <div id="stockAlert" style="font-size: 0.8rem; color:#666">Kiểm tra tồn kho</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="header">
+        <div>
+            <h2 style="margin:0"><i class="fas fa-clinic-medical" style="color:var(--blue)"></i> Quản lý Y khoa Thông minh</h2>
+            <small>Phiên bản EMR Chuẩn hóa ICD-10 & Telemedicine</small>
+        </div>
+        <div class="search-box">
+            <input type="text" id="searchInput" onkeyup="handleSearch()" placeholder="Tìm tên bác sĩ hoặc ID...">
+        </div>
+        <button class="btn btn-add" onclick="openDocModal()"><i class="fas fa-user-plus"></i> Thêm Bác sĩ</button>
+    </div>
+
+    <div class="grid" id="doctorGrid"></div>
 </div>
 
-<div class="main">
-    
-    <div id="tab-doctors" class="tab-content">
-        <div class="card">
-            <h3>Đăng ký Bác sĩ & CCHN</h3>
-            <div class="form-row">
-                <input type="text" id="dName" placeholder="Họ tên Bác sĩ...">
-                <input type="text" id="dCCHN" placeholder="Mã CCHN (VD: 00123/BYT)">
-                <input type="text" id="dPhone" placeholder="Số điện thoại...">
-                <select id="dStatus">
-                    <option value="on">Trực tuyến (Online)</option>
-                    <option value="off">Ngoại tuyến (Offline)</option>
-                </select>
-            </div>
-            <button class="btn btn-primary" onclick="addDoctor()">+ Thêm Bác Sĩ</button>
-        </div>
-        <div class="card">
-            <table>
-                <thead><tr><th>Mã CCHN</th><th>Bác sĩ</th><th>SĐT</th><th>Trạng thái</th></tr></thead>
-                <tbody id="docListBody">
-                    <tr>
-                        <td>009988/HCM-CCHN</td>
-                        <td><b>BS. Nguyễn Quang Vinh</b></td>
-                        <td>0901234567</td>
-                        <td><span class="status status-on">● Online</span></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+<div id="pharmacyModal" class="modal">
+    <div class="modal-box">
+        <h3><i class="fas fa-warehouse"></i> Quản lý Kho Dược & Vật tư</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Tên Thuốc/Vật tư</th>
+                    <th>Đơn vị</th>
+                    <th>Giá</th>
+                    <th>Tồn kho</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody id="pharmacyBody"></tbody>
+        </table>
+        <button class="btn" style="width:100%; margin-top:20px; background:#eee" onclick="closeModal('pharmacyModal')">Đóng</button>
     </div>
-
-    <div id="tab-queue" class="tab-content" style="display:none;">
-        <div class="card">
-            <h3>Bệnh nhân chờ tư vấn trực tuyến</h3>
-            <table>
-                <thead><tr><th>Mã BN</th><th>Bệnh nhân</th><th>SĐT BN</th><th>Bác sĩ phụ trách</th><th>Thao tác</th></tr></thead>
-                <tbody>
-                    <tr>
-                        <td>BN-88</td>
-                        <td><b>Lê Văn Tám</b></td>
-                        <td>0355112233</td>
-                        <td>BS. Nguyễn Quang Vinh</td>
-                        <td><button class="btn btn-call" onclick="openClinic('Lê Văn Tám', 'BN-88', '0355112233', 'BS. Nguyễn Quang Vinh', '009988/HCM-CCHN')">🎥 Bắt đầu khám</button></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <div id="tab-history" class="tab-content" style="display:none;">
-        <div class="card">
-            <h3>Lịch sử chẩn đoán & Hồ sơ EMR điện tử</h3>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Ngày khám</th>
-                        <th>Bệnh nhân (SĐT)</th>
-                        <th>Bác sĩ (CCHN)</th>
-                        <th>Chẩn đoán (ICD-10)</th>
-                        <th>Đơn thuốc</th>
-                    </tr>
-                </thead>
-                <tbody id="historyBody">
-                    </tbody>
-            </table>
-        </div>
-    </div>
-
 </div>
 
-<div id="teleUI">
-    <div class="video-side">
-        <h2 style="color:white; position:absolute; top:30px; left:40px;">Đang kết nối Video...</h2>
-        <div style="color: #444; font-size: 20px; font-weight: bold;">[ CAMERA BỆNH NHÂN ]</div>
-        <div style="position:absolute; bottom:40px;">
-            <button class="btn" style="background:var(--danger); color:white;" onclick="closeClinic()">Hủy ca khám</button>
+<div id="docModal" class="modal">
+    <div class="modal-box" style="width: 450px;">
+        <h3 id="modalTitle"><i class="fas fa-user-circle"></i> Thông tin hồ sơ</h3>
+        <input type="hidden" id="editIdx" value="-1">
+        <div class="form-group"><label>Mã ID</label><input type="text" id="inID" placeholder="Ví dụ: BS001"></div>
+        <div class="form-group"><label>Họ tên bác sĩ</label><input type="text" id="inName"></div>
+        <div class="form-group"><label>Số điện thoại</label><input type="text" id="inPhone"></div>
+        <div class="form-group">
+            <label>Chuyên khoa</label>
+            <select id="inDept">
+                <option value="Nội tổng quát">Nội tổng quát</option>
+                <option value="Nhi khoa">Nhi khoa</option>
+                <option value="Sản phụ khoa">Sản phụ khoa</option>
+                <option value="Răng Hàm Mặt">Răng Hàm Mặt</option>
+            </select>
         </div>
+        <div class="form-group">
+            <label>Trạng thái trực tuyến</label>
+            <select id="inStatus">
+                <option value="onl">Online (Sẵn sàng gọi)</option>
+                <option value="off">Offline (Vắng mặt)</option>
+            </select>
+        </div>
+        <button class="btn btn-save" onclick="handleSaveDoc()"><i class="fas fa-check"></i> Lưu dữ liệu hệ thống</button>
+        <button class="btn" style="width:100%; margin-top:10px; background:#f5f5f5; color:#666" onclick="closeModal('docModal')">Hủy bỏ</button>
+    </div>
+</div>
+
+<div id="schedModal" class="modal">
+    <div class="modal-box">
+        <h3><i class="fas fa-calendar-alt"></i> Lịch làm việc: <span id="schedName" style="color:var(--blue)"></span></h3>
+        
+        <div style="background: #fff9e6; padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #ffeeba;">
+            <strong><i class="fas fa-clock"></i> Đăng ký / Cập nhật giờ nghỉ:</strong>
+            <input type="hidden" id="breakEditIdx" value="-1">
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <input type="time" id="breakTime" style="width: 120px;">
+                <input type="text" id="breakNote" placeholder="Lý do..." style="flex:1;">
+                <button id="btnBreakAction" class="btn btn-add" onclick="handleSaveBreak()"><i class="fas fa-plus"></i> Đăng ký</button>
+                <button id="btnCancelBreak" class="btn" style="display:none; background:#ccc" onclick="resetBreakForm()">Hủy</button>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 20px;">
+            <div style="flex: 1.2;">
+                <h4 style="color:var(--success)"><i class="fas fa-users"></i> Danh sách chờ (Ưu tiên chưa khám)</h4>
+                <table id="ptTable">
+                    <thead><tr><th>Bệnh nhân</th><th>Thao tác</th></tr></thead>
+                    <tbody id="ptBody"></tbody>
+                </table>
+            </div>
+            <div style="flex: 0.8;">
+                <h4 style="color:var(--danger)"><i class="fas fa-coffee"></i> Lịch nghỉ cá nhân</h4>
+                <table id="breakTable">
+                    <thead><tr><th>Giờ</th><th>Nội dung</th><th>Thao tác</th></tr></thead>
+                    <tbody id="breakBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <button class="btn" style="width:100%; margin-top:20px; background:#eee" onclick="closeModal('schedModal')">Đóng</button>
+    </div>
+</div>
+
+<div id="teleOverlay" class="tele-overlay">
+    <div class="tele-header">
+        <div style="color:white; display:flex; align-items:center; gap:15px">
+            <div id="consultingPulse" style="width:12px; height:12px; background:red; border-radius:50%; animation: pulse 1.5s infinite;"></div>
+            <h3 style="margin:0"><span id="teleTitlePrefix">ĐANG TƯ VẤN</span>: <span id="telePtName" style="color:var(--warning)"></span></h3>
+            <span id="lisStatus" style="font-size:0.8rem; color:#aaa; margin-left:20px; border-left:1px solid #444; padding-left:20px">
+                <i class="fas fa-network-wired"></i> LIS/PACS: Đang chờ...
+            </span>
+        </div>
+        <button class="btn" style="background:var(--danger); color:white" onclick="confirmEndCall()"><i class="fas fa-phone-slash"></i> Kết thúc phiên khám</button>
     </div>
 
-    <div class="emr-side">
-        <h2 style="margin:0; color:var(--dark);">PHIẾU CHẨN ĐOÁN ĐIỆN TỬ</h2>
-        <div style="background:#f1f5f9; padding:15px; border-radius:12px; margin: 15px 0; font-size:13px; border: 1px solid #ddd;">
-            <p style="margin:4px 0;">👤 <b>Bệnh nhân:</b> <span id="curPatName" style="color:var(--danger); font-weight:bold;">...</span> | <b>SĐT:</b> <span id="curPatPhone">...</span></p>
-            <p style="margin:4px 0;">👨‍⚕️ <b>Bác sĩ:</b> <span id="curDocName">...</span> | <b>CCHN:</b> <span id="curDocCCHN" style="color:var(--primary); font-weight:bold;">...</span></p>
-        </div>
-
-        <div class="emr-group">
-            <h4>1. Triệu chứng lâm sàng</h4>
-            <textarea id="emrSymptoms" rows="2" placeholder="VD: Đau buốt nướu, sốt nhẹ, đau đầu..."></textarea>
-        </div>
-
-        <div class="emr-group">
-            <h4>2. Kết luận chẩn đoán (ICD-10)</h4>
-            <input list="icdList" id="emrIcd" placeholder="Chọn mã bệnh chuẩn...">
-            <datalist id="icdList">
-                <option value="K01.1 - Răng khôn mọc lệch">
-                <option value="J02 - Viêm họng cấp">
-                <option value="E11 - Tiểu đường Type 2">
-            </datalist>
-        </div>
-
-        <div class="emr-group">
-            <h4>3. Kê đơn thuốc & Lời dặn</h4>
-            <div style="display:grid; grid-template-columns: 2fr 1fr; gap:10px;">
-                <select id="emrDrug" onchange="checkDrug()">
-                    <option value="">-- Chọn thuốc --</option>
-                    <option value="Aspirin 81mg">Aspirin (⚠️ Tương tác!)</option>
-                    <option value="Amoxicillin 500mg">Amoxicillin (Kháng sinh)</option>
-                    <option value="Paracetamol 500mg">Paracetamol (Giảm đau)</option>
-                </select>
-                <input type="number" id="emrQty" placeholder="SL">
+    <div class="tele-main">
+        <div class="video-side" id="teleVideoSide">
+            <div class="main-video" id="videoScreen">
+                <div style="text-align:center">
+                    <i class="fas fa-user-circle fa-6x" style="opacity:0.3"></i>
+                    <p style="margin-top:15px; font-weight:300">Đang chờ tín hiệu từ bệnh nhân...</p>
+                </div>
             </div>
-            <div id="drugWarn">⚠️ CẢNH BÁO: Aspirin có tương tác nguy hiểm với bệnh nhân này!</div>
-            <textarea id="emrDose" rows="3" style="margin-top:10px;" placeholder="Hướng dẫn: Sáng 1 - Chiều 1, uống sau ăn..."></textarea>
+            <div class="video-controls">
+                <button id="micBtn" class="control-btn" style="background:#444; color:white" onclick="toggleDevice('mic')">
+                    <i class="fas fa-microphone"></i>
+                </button>
+                <button id="camBtn" class="control-btn" style="background:#444; color:white" onclick="toggleDevice('cam')">
+                    <i class="fas fa-video"></i>
+                </button>
+                <button class="control-btn" style="background:var(--danger); color:white" onclick="confirmEndCall()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
         </div>
 
-        <button class="btn btn-primary" style="width:100%; background:var(--success); font-size:16px;" onclick="saveEMR()">HOÀN THÀNH & LƯU HỒ SƠ</button>
+        <div class="emr-side">
+            <div class="emr-tabs">
+                <button id="tabDiagBtn" class="tab-btn active" onclick="switchTab('diag')"><i class="fas fa-stethoscope"></i> Khám & Chẩn đoán</button>
+                <button id="tabHistBtn" class="tab-btn" onclick="switchTab('hist')"><i class="fas fa-history"></i> Lịch sử bệnh án</button>
+            </div>
+            <div id="tab-diag" class="emr-content">
+                <div class="form-group"><label>Lý do khám / Triệu chứng</label><textarea id="emrSymptom" rows="2" placeholder="Bệnh nhân mệt mỏi..."></textarea></div>
+                <div class="form-group">
+                    <label>Chẩn đoán bệnh (ICD-10)</label>
+                    <select id="emrIcd">
+                        <option value="">-- Chọn mã bệnh chuẩn --</option>
+                        <option value="J00 - Viêm mũi họng cấp">J00 - Viêm mũi họng cấp</option>
+                        <option value="I10 - Cao huyết áp vô căn">I10 - Cao huyết áp vô căn</option>
+                        <option value="E11 - Đái tháo đường Type 2">E11 - Đái tháo đường Type 2</option>
+                        <option value="K29 - Viêm dạ dày và tá tràng">K29 - Viêm dạ dày và tá tràng</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Kê đơn thuốc (Chọn thuốc từ kho)</label>
+                    <select id="medSelect" onchange="addMedToPrescription()">
+                        <option value="">-- Thêm thuốc --</option>
+                    </select>
+                    <textarea id="emrPrescription" rows="4" placeholder="Danh sách thuốc sẽ hiện ở đây..." style="margin-top:10px"></textarea>
+                </div>
+                <button class="btn btn-save" onclick="finalSaveEMR()"><i class="fas fa-save"></i> HOÀN TẤT & LƯU HỒ SƠ</button>
+            </div>
+            <div id="tab-hist" class="emr-content" style="display:none">
+                <button id="reCallBtn" class="btn" style="background:var(--success); color:white; width:100%; margin-bottom:15px; display:none;" onclick="openVideoManually()">
+                    <i class="fas fa-video"></i> CUỘC GỌI VIDEO (BẤM ĐỂ GỌI)
+                </button>
+                <h4 id="histTitle">Lịch sử khám</h4>
+                <div id="ptHistoryList"></div>
+            </div>
+        </div>
     </div>
 </div>
 
 <script>
-    function showTab(id, el) {
-        document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
-        document.getElementById(id).style.display = 'block';
-        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-        el.classList.add('active');
+    // --- DỮ LIỆU HỆ THỐNG ---
+    let inventory = [
+        { id: 'M01', name: 'Paracetamol 500mg', unit: 'Viên', stock: 5, price: 2000 },
+        { id: 'M02', name: 'Amlodipine 5mg', unit: 'Viên', stock: 2, price: 5000 },
+        { id: 'M03', name: 'Amoxicillin 500mg', unit: 'Viên', stock: 50, price: 3500 },
+        { id: 'M04', name: 'Gạc tiệt trùng', unit: 'Gói', stock: 0, price: 15000 }
+    ];
+
+    let doctors = [
+        { id: 'BS01', name: 'ThS. BS. Nguyễn Minh Tân', dept: 'Nội tổng quát', phone: '0901234567', status: 'onl', breaks: [] },
+        { id: 'BS02', name: 'BS. CKII. Trần Thị Mai', dept: 'Nhi khoa', phone: '0988777666', status: 'off', breaks: [] },
+        { id: 'BS03', name: 'BS. Lê Quang Vinh', dept: 'Răng Hàm Mặt', phone: '0912345678', status: 'onl', breaks: [] }
+    ];
+
+    let patients = [
+        { name: 'Nguyễn Văn An', code: 'BN102', date: '2026-04-06', history: [], hasBHYT: true, bhytRate: 0.8, status: 'waiting' },
+        { name: 'Lê Thị Bình', code: 'BN105', date: '2026-04-06', history: [], hasBHYT: false, bhytRate: 0, status: 'waiting' },
+        { name: 'Hoàng Minh Tuấn', code: 'BN106', date: '2026-04-06', history: [], hasBHYT: true, bhytRate: 1.0, status: 'waiting' },
+        { name: 'Vũ Ngọc Anh', code: 'BN107', date: '2026-04-06', history: [], hasBHYT: false, bhytRate: 0, status: 'waiting' },
+        { name: 'Phan Bảo Nam', code: 'BN108', date: '2026-04-06', history: [], hasBHYT: true, bhytRate: 0.8, status: 'waiting' }
+    ];
+
+    let serviceFeeRate = 150000;
+    let currentDocIdx = -1;
+    let currentPtIdx = -1;
+    let isMicOn = true;
+    let isCamOn = true;
+
+    function initSystem() {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('filterDate').value = today;
+        updateQueueStats();
+        updateMedSelect();
+        checkStockAlerts();
     }
 
-    function addDoctor() {
-        const name = document.getElementById('dName').value;
-        const cchn = document.getElementById('dCCHN').value;
-        const phone = document.getElementById('dPhone').value;
-        const status = document.getElementById('dStatus').value;
-
-        if(!name || !cchn || !phone) return alert("Vui lòng nhập đầy đủ thông tin bác sĩ!");
-
-        const sClass = status === 'on' ? 'status-on' : 'status-off';
-        const sText = status === 'on' ? '● Online' : '● Offline';
-
-        const row = `<tr><td>${cchn}</td><td><b>${name}</b></td><td>${phone}</td><td><span class="status ${sClass}">${sText}</span></td></tr>`;
-        document.getElementById('docListBody').innerHTML += row;
-        alert("Đã thêm bác sĩ thành công!");
+    function updateQueueStats() {
+        const selectedDate = document.getElementById('filterDate').value;
+        const waiting = patients.filter(p => p.date === selectedDate && p.status === 'waiting').length;
+        document.getElementById('queueCount').innerText = `Còn ${waiting} người chưa khám`;
     }
 
-    function openClinic(pName, pID, pPhone, dName, dCCHN) {
-        document.getElementById('curPatName').innerText = pName;
-        document.getElementById('curPatPhone').innerText = pPhone;
-        document.getElementById('curDocName').innerText = dName;
-        document.getElementById('curDocCCHN').innerText = dCCHN;
-        document.getElementById('teleUI').style.display = 'grid';
+    function checkStockAlerts() {
+        const outItems = inventory.filter(i => i.stock <= 0).length;
+        const alertBox = document.getElementById('stockAlert');
+        alertBox.style.color = outItems > 0 ? "var(--danger)" : "#666";
+        alertBox.innerText = outItems > 0 ? `Cảnh báo: ${outItems} mục hết hàng!` : "Kiểm tra tồn kho";
     }
 
-    function closeClinic() {
-        document.getElementById('teleUI').style.display = 'none';
+    function openPharmacy() {
+        const body = document.getElementById('pharmacyBody');
+        body.innerHTML = inventory.map(item => `
+            <tr class="${item.stock <= 0 ? 'out-of-stock' : ''}">
+                <td>${item.name}</td><td>${item.unit}</td>
+                <td>${item.price.toLocaleString()}đ</td><td>${item.stock}</td>
+                <td>${item.stock <= 0 ? 'Hết hàng' : 'Còn hàng'}</td>
+            </tr>`).join('');
+        document.getElementById('pharmacyModal').style.display = 'flex';
     }
 
-    function checkDrug() {
-        const drug = document.getElementById('emrDrug').value;
-        document.getElementById('drugWarn').style.display = (drug.includes('Aspirin')) ? 'block' : 'none';
+    function updateMedSelect() {
+        const select = document.getElementById('medSelect');
+        select.innerHTML = '<option value="">-- Thêm thuốc --</option>' + 
+            inventory.map(item => `<option value="${item.id}">${item.name} (Tồn: ${item.stock})</option>`).join('');
     }
 
-    function saveEMR() {
-        const pName = document.getElementById('curPatName').innerText;
-        const pPhone = document.getElementById('curPatPhone').innerText;
-        const dName = document.getElementById('curDocName').innerText;
-        const dCCHN = document.getElementById('curDocCCHN').innerText;
+    function addMedToPrescription() {
+        const drug = inventory.find(i => i.id === document.getElementById('medSelect').value);
+        if(drug) {
+            document.getElementById('emrPrescription').value += `${drug.name} : 1\n`;
+            document.getElementById('medSelect').value = "";
+        }
+    }
+
+    function finalSaveEMR() {
         const icd = document.getElementById('emrIcd').value;
-        const drug = document.getElementById('emrDrug').value;
-        const qty = document.getElementById('emrQty').value;
-        const date = new Date().toLocaleDateString('vi-VN');
+        const medText = document.getElementById('emrPrescription').value;
+        if(!icd) return alert("Vui lòng chọn mã bệnh!");
 
-        if(!icd || !drug) return alert("Bác sĩ phải nhập chẩn đoán và thuốc!");
+        let isError = false;
+        let totalMedCost = 0;
+        let drugsToProcess = [];
 
-        // Lưu vào kho hồ sơ
-        const historyRow = `
-            <tr>
-                <td>${date}</td>
-                <td><b>${pName}</b><br><small>${pPhone}</small></td>
-                <td>${dName}<br><small style="color:blue;">${dCCHN}</small></td>
-                <td style="color:var(--danger); font-weight:600;">${icd}</td>
-                <td>${drug} (SL: ${qty})</td>
-            </tr>
-        `;
-        document.getElementById('historyBody').innerHTML = historyRow + document.getElementById('historyBody').innerHTML;
+        medText.split('\n').forEach(line => {
+            if(line.includes(':')) {
+                const parts = line.split(':');
+                const name = parts[0].trim();
+                const qty = parseInt(parts[1].trim());
+                const drug = inventory.find(i => i.name === name);
+                if(drug) {
+                    if(qty > drug.stock) {
+                        // Bổ sung: Thông báo lỗi tồn kho chi tiết theo yêu cầu
+                        alert(`Hiện tại trong kho còn ${drug.stock} ${drug.unit} không đủ số lượng bạn cần mua (${qty} ${drug.unit})`);
+                        isError = true;
+                    } else {
+                        drugsToProcess.push({item: drug, q: qty});
+                        totalMedCost += drug.price * qty;
+                    }
+                }
+            }
+        });
 
-        alert("Chẩn đoán thành công! Hồ sơ đã được lưu trữ vĩnh viễn vào hệ thống EMR.");
-        closeClinic();
+        if(isError) return;
+
+        drugsToProcess.forEach(d => d.item.stock -= d.q);
+        patients[currentPtIdx].status = 'done';
+
+        const now = new Date();
+        const pt = patients[currentPtIdx];
+        const subTotal = totalMedCost + serviceFeeRate;
+        const bhytDiscount = pt.hasBHYT ? (subTotal * pt.bhytRate) : 0;
         
-        // Reset form
-        document.getElementById('emrIcd').value = "";
-        document.getElementById('emrDrug').value = "";
+        pt.history.unshift({
+            date: now.toLocaleString('vi-VN'),
+            doc: doctors[currentDocIdx].name,
+            icd: icd,
+            med: medText || "Không kê đơn",
+            billing: { subTotal, bhytDiscount, finalPay: subTotal - bhytDiscount }
+        });
+
+        alert(`Đã hoàn tất khám cho bệnh nhân ${pt.name}`);
+        updateMedSelect(); updateQueueStats(); checkStockAlerts();
+        closeModal('teleOverlay');
     }
+
+    // --- QUẢN LÝ LỊCH NGHỈ ---
+    function handleSaveBreak() {
+        const t = document.getElementById('breakTime').value;
+        const n = document.getElementById('breakNote').value || "Nghỉ";
+        const editIdx = parseInt(document.getElementById('breakEditIdx').value);
+        if(!t) return;
+
+        if(editIdx > -1) doctors[currentDocIdx].breaks[editIdx] = {t, n};
+        else doctors[currentDocIdx].breaks.push({t, n});
+        
+        resetBreakForm(); renderScheduleContent();
+    }
+
+    function editBreak(idx) {
+        const b = doctors[currentDocIdx].breaks[idx];
+        document.getElementById('breakTime').value = b.t;
+        document.getElementById('breakNote').value = b.n;
+        document.getElementById('breakEditIdx').value = idx;
+        document.getElementById('btnBreakAction').innerHTML = '<i class="fas fa-check"></i> Cập nhật';
+        document.getElementById('btnCancelBreak').style.display = 'inline-block';
+    }
+
+    function deleteBreak(idx) {
+        if(confirm("Xóa lịch nghỉ?")) { doctors[currentDocIdx].breaks.splice(idx, 1); renderScheduleContent(); }
+    }
+
+    function resetBreakForm() {
+        document.getElementById('breakTime').value = ''; document.getElementById('breakNote').value = '';
+        document.getElementById('breakEditIdx').value = '-1';
+        document.getElementById('btnBreakAction').innerHTML = '<i class="fas fa-plus"></i> Đăng ký';
+        document.getElementById('btnCancelBreak').style.display = 'none';
+    }
+
+    function renderScheduleContent() {
+        const selectedDate = document.getElementById('filterDate').value;
+        const dailyPatients = patients.filter(p => p.date === selectedDate)
+            .sort((a, b) => (a.status === 'done' ? 1 : -1));
+        
+        document.getElementById('ptBody').innerHTML = dailyPatients.map((p) => {
+            const isDone = p.status === 'done';
+            const globalIdx = patients.indexOf(p);
+            return `<tr class="${isDone ? 'patient-done' : ''}">
+                <td>
+                    <b>${p.name}</b> ${p.hasBHYT ? '<span class="badge-bhyt">BHYT</span>' : ''}
+                    ${isDone ? '<span class="badge-done">Đã khám</span>' : ''}
+                    <br><small>Mã: ${p.code}</small>
+                </td>
+                <td>
+                    ${isDone ? 
+                        `<button class="btn" style="background:#ccc; color:white; padding:6px 12px" onclick="callPatient(${globalIdx})">Xem lại</button>` : 
+                        `<button class="btn" style="background:var(--blue); color:white; padding:6px 12px" onclick="callPatient(${globalIdx})">Khám</button>`
+                    }
+                </td>
+            </tr>`}).join('') || '<tr><td colspan="2" style="text-align:center">Trống</td></tr>';
+        
+        document.getElementById('breakBody').innerHTML = doctors[currentDocIdx].breaks.map((b, idx) => `
+            <tr><td>${b.t}</td><td>${b.n}</td>
+            <td><button class="btn-icon" onclick="editBreak(${idx})" style="color:var(--blue)"><i class="fas fa-edit"></i></button>
+            <button class="btn-icon" onclick="deleteBreak(${idx})" style="color:var(--danger)"><i class="fas fa-trash-alt"></i></button></td></tr>`).join('') || '<tr><td colspan="3" style="text-align:center">Chưa có lịch nghỉ</td></tr>';
+    }
+
+    function render(filter = "") {
+        const grid = document.getElementById('doctorGrid'); grid.innerHTML = '';
+        doctors.filter(d => d.name.toLowerCase().includes(filter.toLowerCase())).forEach((doc, realIdx) => {
+            grid.innerHTML += `
+                <div class="card">
+                    <div class="doc-header">
+                        <div class="avatar"><i class="fas fa-user-md"></i></div>
+                        <div>
+                            <div class="${doc.status==='onl'?'status-on':'status-off'}">● ${doc.status==='onl'?'Online':'Offline'}</div>
+                            <h3 style="margin:5px 0">${doc.name}</h3>
+                            <small><b>${doc.dept}</b></small>
+                        </div>
+                    </div>
+                    <div class="action-group">
+                        <button class="btn-feat" onclick="openSchedule(${realIdx})"><i class="fas fa-calendar-check" style="color:var(--blue)"></i> Lịch</button>
+                        <button class="btn-feat" onclick="openDocModal(${realIdx})"><i class="fas fa-user-edit" style="color:var(--success)"></i> Sửa</button>
+                        <button class="btn-feat" onclick="deleteDoc(${realIdx})"><i class="fas fa-trash"></i> Xóa</button>
+                    </div>
+                </div>`;
+        });
+    }
+
+    function callPatient(i) {
+        currentPtIdx = i; 
+        const pt = patients[i];
+        document.getElementById('telePtName').innerText = pt.name;
+        document.getElementById('teleOverlay').style.display = 'flex';
+        document.getElementById('schedModal').style.display = 'none';
+        
+        document.getElementById('emrPrescription').value = "";
+        document.getElementById('emrSymptom').value = "";
+        document.getElementById('emrIcd').value = "";
+
+        if(pt.status === 'done') {
+            document.getElementById('teleTitlePrefix').innerText = "HỒ SƠ CŨ";
+            document.getElementById('consultingPulse').style.display = "none";
+            document.getElementById('teleVideoSide').style.display = "none";
+            document.getElementById('tabDiagBtn').style.display = "none";
+            document.getElementById('reCallBtn').style.display = "block";
+            switchTab('hist');
+        } else {
+            document.getElementById('teleTitlePrefix').innerText = "ĐANG TƯ VẤN";
+            document.getElementById('consultingPulse').style.display = "block";
+            document.getElementById('teleVideoSide').style.display = "flex";
+            document.getElementById('tabDiagBtn').style.display = "block";
+            document.getElementById('reCallBtn').style.display = "none";
+            switchTab('diag');
+        }
+        startLISConnection();
+    }
+
+    function openVideoManually() {
+        document.getElementById('teleVideoSide').style.display = "flex";
+        alert("Đang khởi tạo cuộc gọi lại cho bệnh nhân...");
+    }
+
+    function startLISConnection() {
+        document.getElementById('lisStatus').innerHTML = '<i class="fas fa-sync fa-spin"></i> LIS/PACS: Nhận kết quả...';
+        setTimeout(() => document.getElementById('lisStatus').innerHTML = '<i class="fas fa-check-circle" style="color:var(--success)"></i> LIS/PACS: Sẵn sàng!', 2000);
+    }
+
+    function switchTab(t) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', (t === 'diag' ? b.id === 'tabDiagBtn' : b.id === 'tabHistBtn')));
+        document.getElementById('tab-diag').style.display = t==='diag'?'block':'none';
+        document.getElementById('tab-hist').style.display = t==='hist'?'block':'none';
+        if(t==='hist') {
+            document.getElementById('ptHistoryList').innerHTML = patients[currentPtIdx].history.map(h => `
+                <div class="hist-card">
+                    <b>Ngày: ${h.date}</b> | <b>BS: ${h.doc}</b><br>
+                    <b>Chẩn đoán:</b> ${h.icd}<br>
+                    <small><b>Đơn thuốc:</b> ${h.med}</small><br>
+                    <small><b>Thanh toán:</b> ${h.billing.finalPay.toLocaleString()}đ</small>
+                </div>`).join('') || 'Chưa có lịch sử.';
+        }
+    }
+
+    function toggleDevice(type) {
+        if(type==='mic') isMicOn = !isMicOn; else isCamOn = !isCamOn;
+        document.getElementById(type==='mic'?'micBtn':'camBtn').style.background = (type==='mic'?isMicOn:isCamOn) ? "#444" : "var(--danger)";
+    }
+
+    function handleSearch() { render(document.getElementById('searchInput').value); }
+    
+    // Bổ sung: Tự động đổ dữ liệu khi Sửa bác sĩ
+    function openDocModal(i=-1) { 
+        document.getElementById('editIdx').value = i; 
+        const modalTitle = document.getElementById('modalTitle');
+        
+        if(i > -1) {
+            const doc = doctors[i];
+            modalTitle.innerHTML = '<i class="fas fa-user-edit"></i> Cập nhật hồ sơ bác sĩ';
+            document.getElementById('inID').value = doc.id;
+            document.getElementById('inName').value = doc.name;
+            document.getElementById('inPhone').value = doc.phone;
+            document.getElementById('inDept').value = doc.dept;
+            document.getElementById('inStatus').value = doc.status;
+        } else {
+            modalTitle.innerHTML = '<i class="fas fa-user-circle"></i> Thông tin hồ sơ';
+            document.getElementById('inID').value = '';
+            document.getElementById('inName').value = '';
+            document.getElementById('inPhone').value = '';
+            document.getElementById('inDept').value = 'Nội tổng quát';
+            document.getElementById('inStatus').value = 'onl';
+        }
+        document.getElementById('docModal').style.display = 'flex'; 
+    }
+
+    function handleSaveDoc() { 
+        const i = parseInt(document.getElementById('editIdx').value);
+        const data = { 
+            id: document.getElementById('inID').value, 
+            name: document.getElementById('inName').value, 
+            dept: document.getElementById('inDept').value, 
+            status: document.getElementById('inStatus').value, 
+            phone: document.getElementById('inPhone').value, 
+            breaks: i>-1?doctors[i].breaks:[] 
+        };
+        if(!data.id || !data.name) return alert("Vui lòng điền đủ ID và Tên!");
+        if(i>-1) doctors[i]=data; else doctors.push(data); 
+        render(); closeModal('docModal');
+    }
+
+    function deleteDoc(i) { if(confirm("Xóa bác sĩ?")) { doctors.splice(i,1); render(); } }
+    function openSchedule(i) { currentDocIdx = i; document.getElementById('schedName').innerText = doctors[i].name; renderScheduleContent(); document.getElementById('schedModal').style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function confirmEndCall() { if(confirm("Kết thúc phiên làm việc với hồ sơ này?")) closeModal('teleOverlay'); }
+
+    initSystem(); render();
 </script>
 </body>
 </html>
